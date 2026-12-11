@@ -18,6 +18,9 @@ __pycache__/
 *.db-journal
 /data/
 
+# Frontend compilado que se copia manualmente al servidor Oracle
+/frontend-dist/
+
 # Testing
 .pytest_cache/
 .coverage

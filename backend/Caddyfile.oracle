@@ -1,0 +1,16 @@
+# Caddy para Oracle: sirve el frontend compilado y reenvia la API al backend.
+# SITE_ADDRESS viene de docker-compose.oracle.yml (ej. 163-192-141-223.nip.io).
+{$SITE_ADDRESS} {
+	encode gzip
+
+	@api path /api/* /health /docs /openapi.json /redoc
+	handle @api {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}
