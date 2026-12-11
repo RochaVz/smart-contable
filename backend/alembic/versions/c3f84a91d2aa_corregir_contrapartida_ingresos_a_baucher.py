@@ -22,34 +22,40 @@ def upgrade() -> None:
     # Tarjeta: contrapartida Clientes -> Baucher
     op.execute(
         """
-        UPDATE movimientos_poliza mp
-        JOIN polizas p ON p.id = mp.poliza_id
-        JOIN facturas f ON f.id = p.factura_id
+        UPDATE movimientos_poliza
         SET
-            mp.cuenta = '102.02.01',
-            mp.nombre_cuenta = 'Baucher',
-            mp.concepto = 'Contrapartida de cobro por tarjeta'
+            cuenta = '102.02.01',
+            nombre_cuenta = 'Baucher',
+            concepto = 'Contrapartida de cobro por tarjeta'
         WHERE
-            p.tipo = 'ingreso'
-            AND mp.cuenta = '105.01.01'
-            AND f.forma_pago IN ('04', '28', '29')
+            cuenta = '105.01.01'
+            AND poliza_id IN (
+                SELECT p.id
+                FROM polizas p
+                JOIN facturas f ON f.id = p.factura_id
+                WHERE p.tipo = 'ingreso'
+                    AND f.forma_pago IN ('04', '28', '29')
+            )
         """
     )
 
     # Efectivo / cheque: contrapartida Clientes -> Depositos en efectivo
     op.execute(
         """
-        UPDATE movimientos_poliza mp
-        JOIN polizas p ON p.id = mp.poliza_id
-        JOIN facturas f ON f.id = p.factura_id
+        UPDATE movimientos_poliza
         SET
-            mp.cuenta = '102.03.01',
-            mp.nombre_cuenta = 'Depositos en efectivo',
-            mp.concepto = 'Contrapartida de cobro por efectivo/cheque'
+            cuenta = '102.03.01',
+            nombre_cuenta = 'Depositos en efectivo',
+            concepto = 'Contrapartida de cobro por efectivo/cheque'
         WHERE
-            p.tipo = 'ingreso'
-            AND mp.cuenta = '105.01.01'
-            AND f.forma_pago IN ('01', '02')
+            cuenta = '105.01.01'
+            AND poliza_id IN (
+                SELECT p.id
+                FROM polizas p
+                JOIN facturas f ON f.id = p.factura_id
+                WHERE p.tipo = 'ingreso'
+                    AND f.forma_pago IN ('01', '02')
+            )
         """
     )
 
@@ -58,14 +64,15 @@ def downgrade() -> None:
     # Reversión genérica a Clientes para restaurar estado previo.
     op.execute(
         """
-        UPDATE movimientos_poliza mp
-        JOIN polizas p ON p.id = mp.poliza_id
+        UPDATE movimientos_poliza
         SET
-            mp.cuenta = '105.01.01',
-            mp.nombre_cuenta = 'Clientes',
-            mp.concepto = 'Cancelación de CxC por cobro con tarjeta'
+            cuenta = '105.01.01',
+            nombre_cuenta = 'Clientes',
+            concepto = 'Cancelación de CxC por cobro con tarjeta'
         WHERE
-            p.tipo = 'ingreso'
-            AND mp.cuenta IN ('102.02.01', '102.03.01')
+            cuenta IN ('102.02.01', '102.03.01')
+            AND poliza_id IN (
+                SELECT id FROM polizas WHERE tipo = 'ingreso'
+            )
         """
     )
